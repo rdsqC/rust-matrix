@@ -1,24 +1,31 @@
+use num_traits::Zero;
+
 pub fn add(left: u64, right: u64) -> u64 {
     left + right
 }
 
 #[derive(PartialEq, Clone)]
-pub struct Matrix<const ROWS: usize, const COLS: usize> {
-    data: [[f32; COLS]; ROWS],
+pub struct Matrix<T, const ROWS: usize, const COLS: usize> {
+    data: [[T; COLS]; ROWS],
 }
 
-impl<const R: usize, const C: usize> Matrix<R, C> {
-    fn new(data: [[f32; C]; R]) -> Self {
+impl<T, const R: usize, const C: usize> Matrix<T, R, C> {
+    fn new(data: [[T; C]; R]) -> Self {
         Self { data }
     }
 }
 
 use std::ops;
 
-impl<'a, 'b, const R: usize, const C: usize> ops::Add<&'b Matrix<R, C>> for &'a Matrix<R, C> {
-    type Output = Matrix<R, C>;
-    fn add(self, rhs: &'b Matrix<R, C>) -> Self::Output {
-        let mut result_data = [[0f32; C]; R];
+impl<'a, 'b, T, const R: usize, const C: usize> ops::Add<&'b Matrix<T, R, C>>
+    for &'a Matrix<T, R, C>
+where
+    &'a T: ops::Add<&'b T, Output = T>,
+    T: Zero + Copy,
+{
+    type Output = Matrix<T, R, C>;
+    fn add(self, rhs: &'b Matrix<T, R, C>) -> Self::Output {
+        let mut result_data = [[T::zero(); C]; R];
         self.data
             .iter()
             .zip(rhs.data.iter())
@@ -36,21 +43,33 @@ impl<'a, 'b, const R: usize, const C: usize> ops::Add<&'b Matrix<R, C>> for &'a 
     }
 }
 
-impl<const R: usize, const C: usize> ops::Add<Matrix<R, C>> for Matrix<R, C> {
-    type Output = Matrix<R, C>;
-    fn add(self, rhs: Matrix<R, C>) -> Self::Output {
+impl<T, const R: usize, const C: usize> ops::Add<Matrix<T, R, C>> for Matrix<T, R, C>
+where
+    T: Zero + Copy,
+    for<'a, 'b> &'a T: ops::Add<&'b T, Output = T>,
+{
+    type Output = Matrix<T, R, C>;
+    fn add(self, rhs: Matrix<T, R, C>) -> Self::Output {
         &self + &rhs
     }
 }
-impl<'a, const R: usize, const C: usize> ops::Add<Matrix<R, C>> for &'a Matrix<R, C> {
-    type Output = Matrix<R, C>;
-    fn add(self, rhs: Matrix<R, C>) -> Self::Output {
+impl<'a, T, const R: usize, const C: usize> ops::Add<Matrix<T, R, C>> for &'a Matrix<T, R, C>
+where
+    T: Zero + Copy,
+    for<'b> &'a T: ops::Add<&'b T, Output = T>,
+{
+    type Output = Matrix<T, R, C>;
+    fn add(self, rhs: Matrix<T, R, C>) -> Self::Output {
         self + &rhs
     }
 }
-impl<'b, const R: usize, const C: usize> ops::Add<&'b Matrix<R, C>> for Matrix<R, C> {
-    type Output = Matrix<R, C>;
-    fn add(self, rhs: &'b Matrix<R, C>) -> Self::Output {
+impl<'b, T, const R: usize, const C: usize> ops::Add<&'b Matrix<T, R, C>> for Matrix<T, R, C>
+where
+    T: Zero + Copy,
+    for<'a> &'a T: ops::Add<&'b T, Output = T>,
+{
+    type Output = Matrix<T, R, C>;
+    fn add(self, rhs: &'b Matrix<T, R, C>) -> Self::Output {
         &self + rhs
     }
 }
